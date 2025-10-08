@@ -8,6 +8,7 @@ import com.sena.clinicaveterinaria.service.UsuarioService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,10 +20,12 @@ public class AuthController {
 
     private final UsuarioService usuarioService;
     private final JwtService jwtService;
+    private final BCryptPasswordEncoder passwordEncoder;
 
     public AuthController(UsuarioService usuarioService, JwtService jwtService) {
         this.usuarioService = usuarioService;
         this.jwtService = jwtService;
+        this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
     @PostMapping("/login")
@@ -37,7 +40,8 @@ public class AuthController {
                 return ResponseEntity.status(401).body("Credenciales inválidas");
             }
 
-            if (!usuario.getPassword().equals(loginRequest.getPassword())) {
+            // ✅ CORREGIDO: Usar BCrypt para comparar contraseñas
+            if (!passwordEncoder.matches(loginRequest.getPassword(), usuario.getPassword())) {
                 log.warn("Login fallido - Contraseña incorrecta para: {}", loginRequest.getEmail());
                 return ResponseEntity.status(401).body("Credenciales inválidas");
             }

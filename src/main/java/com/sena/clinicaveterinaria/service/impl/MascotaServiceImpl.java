@@ -85,6 +85,8 @@ public class MascotaServiceImpl implements MascotaService {
             throw new RuntimeException("Usuario no tiene cliente asociado");
         }
 
+        log.debug("Buscando mascotas para cliente ID: {}", usuario.getIdCliente());
+
         // ✅ CORREGIDO: Usar el método correcto del repositorio
         List<Mascota> mascotas = mascotaRepository.findByClienteIdCliente(usuario.getIdCliente());
         log.info("Servicio: {} mascotas encontradas para usuario {}", mascotas.size(), email);
