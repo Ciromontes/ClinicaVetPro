@@ -1,30 +1,31 @@
 # =====================================================
 # Dockerfile para ClinicaVetPro Backend (Spring Boot)
-# Multi-stage build para optimizar el tamaño de la imagen
+# Multi-stage build optimizado para evitar timeouts
 # =====================================================
 
 # ===== STAGE 1: Build =====
 FROM maven:3.9-eclipse-temurin-17-alpine AS builder
 
+# Configurar Maven para descargas más rápidas
+ENV MAVEN_OPTS="-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
+
 # Establecer directorio de trabajo
 WORKDIR /build
 
-# Copiar archivos de configuración de Maven
+# Copiar SOLO pom.xml primero (mejor cache)
 COPY pom.xml .
-COPY mvnw .
-COPY .mvn .mvn
 
-# Descargar dependencias (cache layer)
-RUN mvn dependency:go-offline -B
+# Descargar dependencias (se cachea si pom.xml no cambia)
+RUN mvn dependency:go-offline -B --no-transfer-progress || mvn dependency:resolve
 
-# Copiar código fuente
+# Ahora copiar el código fuente
 COPY src ./src
 
-# Compilar la aplicación (skip tests para build más rápido)
-RUN mvn clean package -DskipTests
+# Compilar con menos verbosidad
+RUN mvn clean package -DskipTests --no-transfer-progress -q
 
-# Verificar que el JAR se creó correctamente
-RUN ls -la /build/target/*.jar
+# Verificar JAR
+RUN ls -lh /build/target/*.jar
 
 # ===== STAGE 2: Runtime =====
 FROM eclipse-temurin:17-jre-alpine
@@ -34,35 +35,32 @@ LABEL maintainer="ClinicaVetPro Team"
 LABEL description="Backend API REST para Sistema de Gestión Veterinaria"
 LABEL version="1.0.0"
 
-# Crear usuario no-root para seguridad
-RUN addgroup -S spring && adduser -S spring -G spring
+# Instalar dependencias en una sola capa
+RUN apk add --no-cache curl wget && \
+    addgroup -g 1000 -S spring && \
+    adduser -u 1000 -S spring -G spring && \
+    mkdir -p /app /app/data && \
+    chown -R spring:spring /app
 
-# Crear directorio de la aplicación
+# Cambiar a directorio de trabajo
 WORKDIR /app
 
-# Copiar el JAR desde el stage de build
-COPY --from=builder /build/target/*.jar app.jar
+# Copiar JAR desde builder
+COPY --from=builder --chown=spring:spring /build/target/*.jar app.jar
 
-# Cambiar permisos
-RUN chown spring:spring app.jar
-
-# Instalar curl para healthcheck
-RUN apk add --no-cache curl
-
-# Cambiar a usuario no-root
+# Usuario no-root
 USER spring:spring
 
 # Exponer puerto
 EXPOSE 8080
 
-# Variables de entorno por defecto (pueden ser sobrescritas en docker-compose)
-ENV SPRING_PROFILES_ACTIVE=docker
-ENV JAVA_OPTS="-Xms256m -Xmx512m"
+# Variables de entorno por defecto
+ENV SPRING_PROFILES_ACTIVE=default
+ENV JAVA_OPTS="-Xms256m -Xmx512m -Djava.security.egd=file:/dev/./urandom"
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-  CMD curl -f http://localhost:8080/actuator/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1
 
 # Punto de entrada
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
-

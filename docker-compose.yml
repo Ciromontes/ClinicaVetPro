@@ -1,0 +1,141 @@
+# =====================================================
+# Docker Compose - ClinicaVetPro Stack Completo
+# Landing Page + Frontend React + Backend Spring Boot
+# Base de datos: H2 embebida (sin MySQL)
+# =====================================================
+
+networks:
+  vetcare-network:
+    driver: bridge
+    name: vetcare-network
+
+volumes:
+  backend-data:
+    driver: local
+
+services:
+  # ===== BACKEND SPRING BOOT (H2 Database) =====
+  vetcare-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vetcare-backend:latest
+    container_name: vetcare-backend
+    restart: unless-stopped
+    environment:
+      - SPRING_PROFILES_ACTIVE=default
+      - JAVA_OPTS=-Xms256m -Xmx512m
+    ports:
+      - "8080:8080"
+    volumes:
+      - backend-data:/app/data
+    networks:
+      - vetcare-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    labels:
+      - "com.vetcare.description=Backend Spring Boot con H2"
+      - "com.vetcare.service=backend"
+      - "com.vetcare.version=1.0.0"
+
+  # ===== FRONTEND REACT =====
+  vetcare-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: vetcare-frontend:latest
+    container_name: vetcare-frontend
+    restart: unless-stopped
+    depends_on:
+      vetcare-backend:
+        condition: service_healthy
+    environment:
+      - VITE_API_URL=http://localhost/api
+      - NODE_ENV=production
+    networks:
+      - vetcare-network
+    labels:
+      - "com.vetcare.description=Frontend React"
+      - "com.vetcare.service=frontend"
+      - "com.vetcare.version=1.0.0"
+
+  # ===== LANDING PAGE =====
+  vetcare-landing:
+    build:
+      context: ./landing-page
+      dockerfile: Dockerfile
+    image: vetcare-landing:latest
+    container_name: vetcare-landing
+    restart: unless-stopped
+    networks:
+      - vetcare-network
+    labels:
+      - "com.vetcare.description=Landing Page"
+      - "com.vetcare.service=landing"
+      - "com.vetcare.version=1.0.0"
+
+  # ===== NGINX REVERSE PROXY =====
+  vetcare-nginx:
+    image: nginx:alpine
+    container_name: vetcare-nginx
+    restart: unless-stopped
+    depends_on:
+      vetcare-backend:
+        condition: service_healthy
+      vetcare-frontend:
+        condition: service_started
+      vetcare-landing:
+        condition: service_started
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    networks:
+      - vetcare-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "com.vetcare.description=Nginx Reverse Proxy"
+      - "com.vetcare.service=proxy"
+      - "com.vetcare.version=1.0.0"
+
+# =====================================================
+# COMANDOS ÚTILES:
+# =====================================================
+# Iniciar todos los servicios:
+#   docker compose up -d --build
+#
+# Ver estado de servicios:
+#   docker compose ps
+#
+# Ver logs de todos los servicios:
+#   docker compose logs -f
+#
+# Ver logs de un servicio específico:
+#   docker compose logs -f vetcare-backend
+#
+# Reiniciar un servicio:
+#   docker compose restart vetcare-backend
+#
+# Detener todos los servicios:
+#   docker compose down
+#
+# Detener y eliminar volúmenes (BORRA LA BD H2):
+#   docker compose down -v
+#
+# =====================================================
+# URLS DE ACCESO:
+# =====================================================
+# Landing Page:      http://localhost/
+# Frontend React:    http://localhost/app
+# Backend API:       http://localhost/api
+# Health Check:      http://localhost/api/actuator/health
+# =====================================================

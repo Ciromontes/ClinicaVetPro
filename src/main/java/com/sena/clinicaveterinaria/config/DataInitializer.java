@@ -25,50 +25,69 @@ public class DataInitializer {
     private final UsuarioRepository usuarioRepository;
     private final ClienteRepository clienteRepository;
     private final MascotaRepository mascotaRepository;
+    private final BCryptPasswordEncoder passwordEncoder;
 
     @Bean
     public CommandLineRunner initData() {
         return args -> {
             if (usuarioRepository.count() == 0) {
-                log.info("🔧 Inicializando usuarios de prueba para H2 Database...");
+                log.info("🔧 Inicializando usuarios de prueba para H2 Database con BCrypt...");
 
                 // Usuario ADMIN
                 Usuario admin = new Usuario();
                 admin.setNombre("Administrador");
                 admin.setEmail("admin@clinicaveterinaria.com");
-                admin.setPassword("admin123");
+                admin.setPassword(passwordEncoder.encode("admin123"));
                 admin.setRol("ADMIN");
                 admin.setActivo(true);
                 usuarioRepository.save(admin);
-                log.info("✅ Usuario ADMIN creado: {}", admin.getEmail());
+                log.info("✅ Usuario ADMIN creado: {} (password encriptada con BCrypt)", admin.getEmail());
 
                 // Usuario VETERINARIO
                 Usuario userVet = new Usuario();
                 userVet.setNombre("Ana Veterinaria");
                 userVet.setEmail("ana.vet@clinicaveterinaria.com");
-                userVet.setPassword("vet123");
+                userVet.setPassword(passwordEncoder.encode("vet123"));
                 userVet.setRol("VETERINARIO");
                 userVet.setActivo(true);
                 usuarioRepository.save(userVet);
-                log.info("✅ Usuario VETERINARIO creado: {}", userVet.getEmail());
+                log.info("✅ Usuario VETERINARIO creado: {} (password encriptada con BCrypt)", userVet.getEmail());
 
                 // Usuario CLIENTE
                 Usuario userCliente = new Usuario();
                 userCliente.setNombre("Ana García");
                 userCliente.setEmail("ana.garcia@email.com");
-                userCliente.setPassword("cliente123");
+                userCliente.setPassword(passwordEncoder.encode("cliente123"));
                 userCliente.setRol("CLIENTE");
                 userCliente.setActivo(true);
                 usuarioRepository.save(userCliente);
-                log.info("✅ Usuario CLIENTE creado: {}", userCliente.getEmail());
+                log.info("✅ Usuario CLIENTE creado: {} (password encriptada con BCrypt)", userCliente.getEmail());
 
-                log.info("🎉 Datos de prueba inicializados correctamente");
+                log.info("🎉 Datos de prueba inicializados correctamente con contraseñas BCrypt");
                 log.info("📝 Credenciales de prueba:");
                 log.info("   ADMIN: admin@clinicaveterinaria.com / admin123");
                 log.info("   VETERINARIO: ana.vet@clinicaveterinaria.com / vet123");
                 log.info("   CLIENTE: ana.garcia@email.com / cliente123");
             } else {
                 log.info("ℹ️ Base de datos ya contiene usuarios. Omitiendo inicialización completa.");
+
+                // VERIFICAR Y REENCRIPTAR CONTRASEÑAS SI ES NECESARIO
+                log.info("🔍 Verificando contraseñas existentes...");
+                List<Usuario> usuarios = usuarioRepository.findAll();
+                boolean algunaReencriptada = false;
+                for (Usuario u : usuarios) {
+                    if (!u.getPassword().startsWith("$2a$") && !u.getPassword().startsWith("$2b$")) {
+                        log.warn("⚠️ Usuario {} tiene contraseña sin BCrypt. Reencriptando...", u.getEmail());
+                        String passwordOriginal = u.getPassword();
+                        u.setPassword(passwordEncoder.encode(passwordOriginal));
+                        usuarioRepository.save(u);
+                        log.info("✅ Contraseña reencriptada para: {}", u.getEmail());
+                        algunaReencriptada = true;
+                    }
+                }
+                if (!algunaReencriptada) {
+                    log.info("✅ Todas las contraseñas ya están encriptadas con BCrypt");
+                }
             }
 
             // =====================================================
@@ -91,16 +110,15 @@ public class DataInitializer {
                 log.info("✅ Cliente creado para demo: {} (ID={})", demoEmail, cliente.getIdCliente());
 
                 // Crear Usuario asociado con contraseña codificada
-                BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
                 Usuario demoUser = new Usuario();
                 demoUser.setNombre("Juan Pérez");
                 demoUser.setEmail(demoEmail);
-                demoUser.setPassword(encoder.encode("123456"));
+                demoUser.setPassword(passwordEncoder.encode("123456"));
                 demoUser.setRol("CLIENTE");
                 demoUser.setActivo(true);
                 demoUser.setIdCliente(cliente.getIdCliente());
                 usuarioRepository.save(demoUser);
-                log.info("✅ Usuario DEMO creado: {} (cliente ID={})", demoEmail, cliente.getIdCliente());
+                log.info("✅ Usuario DEMO creado: {} (cliente ID={}) - password BCrypt", demoEmail, cliente.getIdCliente());
 
                 // Crear 3 mascotas asociadas
                 List<Mascota> mascotas = new ArrayList<>();
