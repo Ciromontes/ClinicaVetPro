@@ -1,0 +1,74 @@
+# =====================================================
+# .dockerignore para ClinicaVetPro Backend
+# Archivos y directorios a ignorar durante docker build
+# =====================================================
+
+# Directorios de compilación
+target/
+!target/*.jar
+
+# Maven
+.m2/
+.mvn/wrapper/maven-wrapper.jar
+
+# Logs
+logs/
+*.log
+hs_err_pid*.log
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# IDE
+.idea/
+.vscode/
+.settings/
+.project
+.classpath
+*.iml
+*.iws
+*.ipr
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos temporales
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Clases compiladas
+*.class
+
+# Base de datos local
+data/
+*.mv.db
+*.trace.db
+
+# Documentación y scripts no necesarios
+README.md
+README_INSTALACION.md
+INICIO_RAPIDO.md
+SEGURIDAD_IMPORTANTE.md
+CAMBIOS_H2.md
+GUION_PRUEBAS_MELISA.md
+*.pdf
+*.sql
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Tests
+src/test/
+
+# Archivos de backup
+*.backup
+*.bak
+

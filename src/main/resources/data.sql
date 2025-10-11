@@ -22,7 +22,8 @@ INSERT INTO Cliente (Nombre, Apellidos, Identificacion, Direccion, Telefono, Cor
 ('Carlos Eduardo', 'Martínez Ruiz', '2030405060', 'Carrera 45 #12-34', '3207654321', 'carlos.martinez@email.com'),
 ('Pedro', 'Ramírez Torres', '3040506070', 'Calle 50 #20-30', '3151234567', 'pedro.ramirez@email.com'),
 ('Laura', 'González Méndez', '4050607080', 'Carrera 80 #40-50', '3162345678', 'laura.gonzalez@email.com'),
-('Miguel', 'Sánchez Ortiz', '5060708090', 'Diagonal 60 #30-40', '3173456789', 'miguel.sanchez@email.com');
+('Miguel', 'Sánchez Ortiz', '5060708090', 'Diagonal 60 #30-40', '3173456789', 'miguel.sanchez@email.com'),
+('Juan', 'Pérez', '6070809010', 'Calle Demo 1 #1-01', '3109998888', 'juan.perez@email.com');
 
 -- =====================================================
 -- INSERTAR USUARIOS CON CONTRASEÑAS GENÉRICAS
@@ -38,7 +39,13 @@ INSERT INTO Usuario (nombre, email, password, rol, activo, id_cliente, id_veteri
 ('Carlos Martínez', 'carlos.martinez@email.com', 'cliente123', 'CLIENTE', 1, 2, NULL),
 ('Pedro Ramírez', 'pedro.ramirez@email.com', 'cliente123', 'CLIENTE', 1, 3, NULL),
 ('Laura González', 'laura.gonzalez@email.com', 'cliente123', 'CLIENTE', 1, 4, NULL),
-('Miguel Sánchez', 'miguel.sanchez@email.com', 'cliente123', 'CLIENTE', 1, 5, NULL);
+('Miguel Sánchez', 'miguel.sanchez@email.com', 'cliente123', 'CLIENTE', 1, 5, NULL),
+('Juan Pérez', 'juan.perez@email.com', '123456', 'CLIENTE', 1, 6, NULL);
+
+-- CORRECCIÓN: Asegurar que el usuario de demo se inserte en la tabla correcta según la entidad (@Table(name = "usuario"))
+-- Nota: la entidad Usuario usa nombre de tabla `usuario` y columnas id_cliente, id_veterinario
+INSERT INTO usuario (nombre, email, password, rol, activo, id_cliente, id_veterinario) VALUES
+('Juan Pérez', 'juan.perez@email.com', '123456', 'CLIENTE', TRUE, (SELECT id FROM Cliente WHERE Correo = 'juan.perez@email.com' LIMIT 1), NULL);
 
 -- =====================================================
 -- INSERTAR MASCOTAS
@@ -56,7 +63,10 @@ INSERT INTO Mascota (Nombre, Especie, Raza, Edad, Peso, Color, Sexo, ID_Cliente)
 ('Bella', 'Perro', 'Poodle', 3, 8.00, 'Blanco', 'Hembra', 4),
 ('Misha', 'Gato', 'Bengala', 1, 4.50, 'Moteado', 'Hembra', 4),
 ('Thor', 'Perro', 'Husky Siberiano', 4, 28.00, 'Blanco y Gris', 'Macho', 5),
-('Pelusa', 'Conejo', 'Angora', 1, 1.50, 'Gris', 'Hembra', 5);
+('Pelusa', 'Conejo', 'Angora', 1, 1.50, 'Gris', 'Hembra', 5),
+('Buddy', 'Perro', 'Beagle', 2, 10.00, 'Tricolor', 'Macho', (SELECT MAX(id) FROM Cliente)),
+('Nemo', 'Pez', 'Goldfish', 1, 0.20, 'Naranja', 'Macho', (SELECT MAX(id) FROM Cliente)),
+('Kira', 'Gato', 'Siames', 3, 4.00, 'Blanco', 'Hembra', (SELECT MAX(id) FROM Cliente));
 
 -- =====================================================
 -- INSERTAR CITAS
