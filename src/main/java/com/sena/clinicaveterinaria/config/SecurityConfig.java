@@ -36,6 +36,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/assets/**", "/static/**").permitAll()
+                        // ✅ Permitir endpoints de salud y actuator SIN autenticación
+                        .requestMatchers("/actuator/**", "/api/actuator/**", "/health", "/api/health").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/citas/hoy").hasAnyRole("VETERINARIO", "ADMIN")
                         .requestMatchers("/api/citas/*/estado").hasAnyRole("VETERINARIO", "ADMIN")
@@ -60,7 +62,12 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173"));
+        // ✅ Permitir tanto el frontend en desarrollo (5173) como a través de Nginx (80)
+        configuration.setAllowedOrigins(Arrays.asList(
+            "http://localhost:5173",
+            "http://localhost",
+            "http://localhost:80"
+        ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
         configuration.setAllowCredentials(true);
