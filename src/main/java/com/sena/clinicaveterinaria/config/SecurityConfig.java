@@ -38,7 +38,11 @@ public class SecurityConfig {
                         .requestMatchers("/", "/index.html", "/assets/**", "/static/**").permitAll()
                         // ✅ Permitir endpoints de salud y actuator SIN autenticación
                         .requestMatchers("/actuator/**", "/api/actuator/**", "/health", "/api/health").permitAll()
+                        // ✅ H2 Console pública (solo en entornos locales)
+                        .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
+                        // ✅ Endpoints de administración de BD (solo ADMIN)
+                        .requestMatchers("/api/db/**").hasRole("ADMIN")
                         .requestMatchers("/api/citas/hoy").hasAnyRole("VETERINARIO", "ADMIN")
                         .requestMatchers("/api/citas/*/estado").hasAnyRole("VETERINARIO", "ADMIN")
                         // ✅ CLIENTES pueden ver el historial completo de sus mascotas
@@ -51,6 +55,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
                 )
+                // ✅ Habilitar frames para H2 Console
+                .headers(headers -> headers.frameOptions(frame -> frame.disable()))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
